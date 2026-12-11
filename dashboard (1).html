@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoAgent Control Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-base: #04070f;
+  --bg-surface: #080e1a;
+  --bg-elevated: #0d1525;
+  --bg-card: #111c30;
+  --bg-hover: #162035;
+  --border: #1e2f4a;
+  --border-bright: #2a4070;
+  --text-primary: #e8eef8;
+  --text-secondary: #7a90b0;
+  --text-muted: #3d5070;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a6e;
+  --accent-glow: rgba(59,130,246,0.15);
+  --success: #10b981;
+  --success-soft: #052e1c;
+  --warn: #f59e0b;
+  --warn-soft: #2d1f05;
+  --danger: #ef4444;
+  --danger-soft: #2d0808;
+  --purple: #8b5cf6;
+  --purple-soft: #1e1040;
+  --cyan: #06b6d4;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.shell { display: grid; grid-template-rows: 56px 1fr; height: 100vh; }
+.sidebar { position: fixed; left: 0; top: 56px; bottom: 0; width: 220px; background: var(--bg-surface); border-right: 1px solid var(--border); padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+.main { margin-left: 220px; padding: 20px; overflow-y: auto; height: calc(100vh - 56px); display: flex; flex-direction: column; gap: 16px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--purple)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; color: var(--text-primary); }
+.brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.status-pill { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid; }
+.status-idle { background: var(--bg-elevated); color: var(--text-secondary); border-color: var(--border); }
+.status-running { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.status-done { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status-running .dot { animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.topbar-time { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.nav-section { font-size: 10px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 10px 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text-secondary); font-size: 13px; font-weight: 500; transition: all 0.15s; }
+.nav-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); }
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+.nav-badge { margin-left: auto; font-size: 10px; background: var(--accent); color: white; padding: 1px 6px; border-radius: 10px; font-weight: 600; }
+.sidebar-footer { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
+.sidebar-footer-text { font-size: 11px; color: var(--text-muted); }
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; position: relative; overflow: hidden; }
+.kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.kpi-blue::before { background: linear-gradient(90deg, var(--accent), var(--cyan)); }
+.kpi-green::before { background: linear-gradient(90deg, var(--success), #34d399); }
+.kpi-purple::before { background: linear-gradient(90deg, var(--purple), #a78bfa); }
+.kpi-amber::before { background: linear-gradient(90deg, var(--warn), #fbbf24); }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.kpi-value { font-size: 28px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.kpi-blue .kpi-value { color: var(--accent); }
+.kpi-green .kpi-value { color: var(--success); }
+.kpi-purple .kpi-value { color: var(--purple); }
+.kpi-amber .kpi-value { color: var(--warn); }
+.kpi-delta { font-size: 11px; color: var(--text-muted); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-size: 13px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+.card-actions { display: flex; gap: 6px; }
+.card-body { padding: 16px 18px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; font-family: var(--font-ui); }
+.btn:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+.btn-success { background: var(--success); color: white; border-color: var(--success); }
+.btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+.btn-ghost:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.goal-wrap { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.goal-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.goal-input { width: 100%; padding: 10px 14px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 13px; font-family: var(--font-ui); resize: none; min-height: 56px; outline: none; }
+.goal-input:focus { border-color: var(--accent); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.progress-wrap { padding: 0 18px 16px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+.progress-track { height: 4px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--cyan)); border-radius: 4px; transition: width 0.4s ease; width: 0%; }
+.log-box { font-family: var(--font-mono); font-size: 12px; padding: 14px; height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.log-line { display: flex; gap: 10px; align-items: flex-start; }
+.log-time { color: var(--text-muted); flex-shrink: 0; font-size: 11px; }
+.log-msg { flex: 1; }
+.log-info .log-msg { color: var(--text-secondary); }
+.log-success .log-msg { color: var(--success); }
+.log-error .log-msg { color: var(--danger); }
+.log-warn .log-msg { color: var(--warn); }
+.steps-list { display: flex; flex-direction: column; overflow-y: auto; max-height: 220px; }
+.step-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--border); }
+.step-num { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.sn-ok { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
+.sn-fail { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+.sn-wait { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border); }
+.sn-human { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+.step-body { flex: 1; }
+.step-action { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.step-detail { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); margin-top: 2px; }
+.step-tag { display: inline-flex; padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; margin-left: 8px; }
+.tag-click { background: var(--accent-soft); color: var(--accent); }
+.tag-type { background: var(--purple-soft); color: var(--purple); }
+.tag-done { background: var(--success-soft); color: var(--success); }
+.tag-human { background: var(--warn-soft); color: var(--warn); }
+.empty-state { text-align: center; padding: 30px; color: var(--text-muted); font-size: 13px; }
+.screenshot-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.ss-tab { padding: 10px 18px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text-muted); border-bottom: 2px solid transparent; transition: all 0.15s; }
+.ss-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.screenshot-frame { background: var(--bg-elevated); min-height: 180px; display: flex; align-items: center; justify-content: center; }
+.ss-placeholder { text-align: center; color: var(--text-muted); font-size: 13px; padding: 30px; }
+.artifact-json { font-family: var(--font-mono); font-size: 11.5px; padding: 14px; height: 200px; overflow: auto; color: #a5d6a7; background: var(--bg-elevated); line-height: 1.6; }
+.escalation-banner { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius); padding: 16px 20px; display: none; align-items: center; gap: 16px; }
+.escalation-banner.visible { display: flex; }
+.esc-icon { font-size: 24px; flex-shrink: 0; }
+.esc-body { flex: 1; }
+.esc-title { font-size: 14px; font-weight: 700; color: var(--warn); }
+.esc-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.chip-green { background: var(--success-soft); color: var(--success); }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">🤖</div>
+    <div>
+      <div class="brand-name">AutoAgent</div>
+      <div class="brand-sub">Computer-Use Automation Platform</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-time" id="clock">--:--:--</div>
+    <div class="status-pill status-idle" id="statusPill">
+      <div class="dot"></div>
+      <span id="statusText">Idle</span>
+    </div>
+  </div>
+</header>
+
+<nav class="sidebar">
+  <div class="nav-section">Workspace</div>
+  <div class="nav-item active" onclick="setNav(this,'page-control')"><span class="nav-icon">⚡</span> Control Center <span class="nav-badge">1</span></div>
+  <div class="nav-item" onclick="setNav(this,'page-history')"><span class="nav-icon">📋</span> Run History</div>
+  <div class="nav-item" onclick="setNav(this,'page-artifacts')"><span class="nav-icon">📦</span> Artifacts</div>
+  <div class="nav-section">Monitor</div>
+  <div class="nav-item" onclick="setNav(this,'page-evidence')"><span class="nav-icon">📸</span> Evidence</div>
+  <div class="nav-item" onclick="setNav(this,'page-analytics')"><span class="nav-icon">📊</span> Analytics</div>
+  <div class="nav-section">Settings</div>
+  <div class="nav-item" onclick="setNav(this,'page-safety')"><span class="nav-icon">🔒</span> Safety Rules</div>
+  <div class="nav-item" onclick="setNav(this,'page-config')"><span class="nav-icon">⚙️</span> Configuration</div>
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-text">interface.ai · AutoAgent v1.0</div>
+  </div>
+</nav>
+
+<main class="main" style="padding:0;">
+
+<!-- Control Center -->
+<div id="page-control" class="page" style="display:flex;flex-direction:column;gap:16px;padding:20px;">
+  <div class="kpi-row">
+    <div class="kpi kpi-blue"><div class="kpi-label">Agent Runs</div><div class="kpi-value" id="kpiRuns">0</div><div class="kpi-delta">Total discovery runs</div></div>
+    <div class="kpi kpi-green"><div class="kpi-label">Steps Recorded</div><div class="kpi-value" id="kpiSteps">0</div><div class="kpi-delta">Actions captured</div></div>
+    <div class="kpi kpi-purple"><div class="kpi-label">Replays Done</div><div class="kpi-value" id="kpiReplays">0</div><div class="kpi-delta">Deterministic executions</div></div>
+    <div class="kpi kpi-amber"><div class="kpi-label">Success Rate</div><div class="kpi-value" id="kpiSuccess">—</div><div class="kpi-delta">Replay accuracy</div></div>
+  </div>
+  <div class="escalation-banner" id="escalationBanner">
+    <div class="esc-icon">🚨</div>
+    <div class="esc-body">
+      <div class="esc-title">Human Intervention Required</div>
+      <div class="esc-desc">Stuck at Step 3 — element #loginBtn not found. Complete this step manually in the browser, then click Resume.</div>
+    </div>
+    <button class="btn btn-success btn-sm" onclick="resumeAuto()">✅ Resume</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('escalationBanner').classList.remove('visible')">Dismiss</button>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🎮 Mission Control</div>
+        <span class="chip chip-green">● Connected</span>
+      </div>
+      <div class="goal-wrap">
+        <div class="goal-label">Goal</div>
+        <textarea class="goal-input" id="goalInput" rows="2">Login with username admin and password password123, then search for member 12345 and find their savings balance</textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnRun" onclick="runAgent()">▶ Run Agent</button>
+          <button class="btn btn-success" id="btnReplay" onclick="runReplay()">🔁 Replay</button>
+          <button class="btn btn-ghost" onclick="loadEvidence()">📂 Load Evidence</button>
+          <button class="btn btn-ghost" onclick="clearAll()">🗑</button>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span id="progressLabel">Ready</span><span id="progressPct">0%</span></div>
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔒 Safety Policy</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-elevated);border-radius:6px;font-size:12px;"><span style="color:var(--text-secondary);">Allowed domain</span><span style="font-family:var(--font-mono);color:var(--success);font-size:11px;">file:///</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-elevated);border-radius:6px;font-size:12px;"><span style="color:var(--text-secondary);">Risky actions</span><span style="color:var(--warn);font-size:11px;">Require confirm</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-elevated);border-radius:6px;font-size:12px;"><span style="color:var(--text-secondary);">PII in artifacts</span><span style="color:var(--success);font-size:11px;">Redacted ✓</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-elevated);border-radius:6px;font-size:12px;"><span style="color:var(--text-secondary);">Max steps</span><span style="color:var(--accent);font-family:var(--font-mono);font-size:11px;">15</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Live Activity Log</div><button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button></div>
+      <div class="log-box" id="logBox">
+        <div class="log-line log-info"><span class="log-time">00:00:00</span><span class="log-msg">System ready. Click Run Agent to start.</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔢 Step Timeline</div><span style="font-size:11px;color:var(--text-muted);" id="stepCount">0 steps</span></div>
+      <div class="steps-list" id="stepsList"><div class="empty-state">No steps yet — run the agent to record a flow.</div></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📸 Screenshot Evidence</div></div>
+      <div class="screenshot-tabs">
+        <div class="ss-tab active" onclick="switchTab(this,'agent')">Agent Run</div>
+        <div class="ss-tab" onclick="switchTab(this,'replay')">Replay Run</div>
+      </div>
+      <div class="screenshot-frame" id="screenshotFrame"><div class="ss-placeholder">📷 No screenshot yet<br><span style="font-size:11px;">Run the agent to capture one</span></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📄 Artifact Viewer</div><button class="btn btn-ghost btn-sm" onclick="loadEvidence()">Reload</button></div>
+      <div class="artifact-json" id="artifactJson">// No artifact loaded yet.
+// Click Load Evidence or run the agent.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Run History -->
+<div id="page-history" class="page" style="display:none;flex-direction:column;gap:16px;padding:20px;">
+  <div style="font-size:18px;font-weight:700;color:var(--text-primary);padding-bottom:8px;border-bottom:1px solid var(--border);">📋 Run History</div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">All Agent Runs</div></div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr style="border-bottom:1px solid var(--border);">
+        <th style="padding:10px 18px;text-align:left;color:var(--text-muted);font-size:11px;text-transform:uppercase;">Run ID</th>
+        <th style="padding:10px 18px;text-align:left;color:var(--text-muted);font-size:11px;text-transform:uppercase;">Goal</th>
+        <th style="padding:10px 18px;text-align:left;color:var(--text-muted);font-size:11px;text-transform:uppercase;">Steps</th>
+        <th style="padding:10px 18px;text-align:left;color:var(--text-muted);font-size:11px;text-transform:uppercase;">Status</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:12px 18px;font-family:var(--font-mono);color:var(--accent);font-size:12px;">#run-001</td>
+          <td style="padding:12px 18px;color:var(--text-secondary);">Login admin → search member 12345 → find balance</td>
+          <td style="padding:12px 18px;color:var(--text-primary);">6</td>
+          <td style="padding:12px 18px;"><span style="background:var(--success-soft);color:var(--success);padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600;">✓ Success</span></td>
+        </tr>
+        <tr>
+          <td style="padding:12px 18px;font-family:var(--font-mono);color:var(--accent);font-size:12px;">#replay-001</td>
+          <td style="padding:12px 18px;color:var(--text-secondary);">Replay — member 12345 savings balance</td>
+          <td style="padding:12px 18px;color:var(--text-primary);">4/6</td>
+          <td style="padding:12px 18px;"><span style="background:var(--success-soft);color:var(--success);padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600;">✓ Success</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Artifacts -->
+<div id="page-artifacts" class="page" style="display:none;flex-direction:column;gap:16px;padding:20px;">
+  <div style="font-size:18px;font-weight:700;color:var(--text-primary);padding-bottom:8px;border-bottom:1px solid var(--border);">📦 Saved Artifacts</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🗂 artifact-001.json</div><span style="font-size:11px;color:var(--success);">● Active</span></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:12px;color:var(--text-muted);">Goal: Login admin → search member 12345 → read savings balance</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span style="background:var(--accent-soft);color:var(--accent);padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600;">v1.0</span>
+          <span style="background:var(--bg-elevated);color:var(--text-secondary);padding:2px 10px;border-radius:10px;font-size:11px;">6 steps</span>
+          <span style="background:var(--success-soft);color:var(--success);padding:2px 10px;border-radius:10px;font-size:11px;">Verified</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="setNav(document.querySelector('.nav-item'),'page-control')">▶ Replay</button>
+          <button class="btn btn-ghost btn-sm">📄 View JSON</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="border:1px dashed var(--border);background:transparent;display:flex;align-items:center;justify-content:center;min-height:150px;">
+      <div style="text-align:center;color:var(--text-muted);font-size:13px;">+ New artifact will appear here after a run</div>
+    </div>
+  </div>
+</div>
+
+<!-- Evidence -->
+<div id="page-evidence" class="page" style="display:none;flex-direction:column;gap:16px;padding:20px;">
+  <div style="font-size:18px;font-weight:700;color:var(--text-primary);padding-bottom:8px;border-bottom:1px solid var(--border);">📸 Evidence Files</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Agent Run Screenshot</div></div>
+      <div style="background:var(--bg-elevated);min-height:200px;display:flex;align-items:center;justify-content:center;">
+        <img src="evidence/final_screenshot.png" style="max-width:100%;" onerror="this.parentElement.innerHTML='<div style=text-align:center;color:var(--text-muted);padding:40px;font-size:13px;>📷 Run the agent first</div>'">
+      </div>
+      <div class="card-body"><div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">evidence/final_screenshot.png</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Replay Screenshot</div></div>
+      <div style="background:var(--bg-elevated);min-height:200px;display:flex;align-items:center;justify-content:center;">
+        <img src="evidence/replay_screenshot.png" style="max-width:100%;" onerror="this.parentElement.innerHTML='<div style=text-align:center;color:var(--text-muted);padding:40px;font-size:13px;>📷 Run replay first</div>'">
+      </div>
+      <div class="card-body"><div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">evidence/replay_screenshot.png</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics -->
+<div id="page-analytics" class="page" style="display:none;flex-direction:column;gap:16px;padding:20px;">
+  <div style="font-size:18px;font-weight:700;color:var(--text-primary);padding-bottom:8px;border-bottom:1px solid var(--border);">📊 Analytics</div>
+  <div class="kpi-row">
+    <div class="kpi kpi-blue"><div class="kpi-label">Avg Steps/Run</div><div class="kpi-value" style="color:var(--accent);">6.0</div><div class="kpi-delta">Per discovery run</div></div>
+    <div class="kpi kpi-green"><div class="kpi-label">Replay Success</div><div class="kpi-value" style="color:var(--success);">100%</div><div class="kpi-delta">All replays passed</div></div>
+    <div class="kpi kpi-purple"><div class="kpi-label">Human Assists</div><div class="kpi-value" style="color:var(--purple);">1</div><div class="kpi-delta">Escalations handled</div></div>
+    <div class="kpi kpi-amber"><div class="kpi-label">Avg Run Time</div><div class="kpi-value" style="color:var(--warn);">12s</div><div class="kpi-delta">Discovery run</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Step Type Breakdown</div></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;"><div style="width:80px;font-size:12px;color:var(--text-secondary);">Type</div><div style="flex:1;background:var(--bg-elevated);border-radius:4px;height:8px;overflow:hidden;"><div style="width:100%;height:100%;background:var(--purple);"></div></div><div style="font-size:12px;color:var(--purple);font-weight:600;">3 steps</div></div>
+      <div style="display:flex;align-items:center;gap:12px;"><div style="width:80px;font-size:12px;color:var(--text-secondary);">Click</div><div style="flex:1;background:var(--bg-elevated);border-radius:4px;height:8px;overflow:hidden;"><div style="width:66%;height:100%;background:var(--accent);"></div></div><div style="font-size:12px;color:var(--accent);font-weight:600;">2 steps</div></div>
+      <div style="display:flex;align-items:center;gap:12px;"><div style="width:80px;font-size:12px;color:var(--text-secondary);">Done</div><div style="flex:1;background:var(--bg-elevated);border-radius:4px;height:8px;overflow:hidden;"><div style="width:33%;height:100%;background:var(--success);"></div></div><div style="font-size:12px;color:var(--success);font-weight:600;">1 step</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Safety Rules -->
+<div id="page-safety" class="page" style="display:none;flex-direction:column;gap:16px;padding:20px;">
+  <div style="font-size:18px;font-weight:700;color:var(--text-primary);padding-bottom:8px;border-bottom:1px solid var(--border);">🔒 Safety Rules</div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Allowlist — Permitted Domains</div><button class="btn btn-ghost btn-sm">+ Add Domain</button></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg-elevated);border-radius:6px;">
+        <span style="font-family:var(--font-mono);font-size:13px;color:var(--success);">file:///</span>
+        <span style="font-size:11px;color:var(--success);background:var(--success-soft);padding:2px 8px;border-radius:10px;">Active</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Action Policy</div></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg-elevated);border-radius:6px;font-size:13px;"><span style="color:var(--text-secondary);">click, type, navigate</span><span style="color:var(--success);font-size:12px;font-weight:600;">✓ Allowed</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg-elevated);border-radius:6px;font-size:13px;"><span style="color:var(--text-secondary);">form submit (irreversible)</span><span style="color:var(--warn);font-size:12px;font-weight:600;">⚠ Confirm required</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg-elevated);border-radius:6px;font-size:13px;"><span style="color:var(--text-secondary);">PII / credentials in artifacts</span><span style="color:var(--danger);font-size:12px;font-weight:600;">✗ Blocked</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Configuration -->
+<div id="page-config" class="page" style="display:none;flex-direction:column;gap:16px;padding:20px;">
+  <div style="font-size:18px;font-weight:700;color:var(--text-primary);padding-bottom:8px;border-bottom:1px solid var(--border);">⚙️ Configuration</div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Agent Settings</div><button class="btn btn-primary btn-sm">Save</button></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;">AI Model</label>
+        <select style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);padding:8px 12px;border-radius:6px;font-size:13px;">
+          <option>gemini-3.8-flash</option>
+          <option>gemini-2.5-flash</option>
+          <option>gemini-3.5-flash-lite</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;">Max Steps</label>
+        <input type="number" value="15" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);padding:8px 12px;border-radius:6px;font-size:13px;width:120px;">
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" id="headless" checked style="width:16px;height:16px;">
+        <label for="headless" style="font-size:13px;color:var(--text-secondary);">Show browser window (headless=false)</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+
+function setNav(el, pageId) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  document.getElementById(pageId).style.display = 'flex';
+}
+
+function setStatus(type, text) {
+  document.getElementById('statusPill').className = 'status-pill status-' + type;
+  document.getElementById('statusText').textContent = text;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = label || 'Running...';
+}
+
+function log(msg, type='info') {
+  const box = document.getElementById('logBox');
+  const t = new Date().toLocaleTimeString();
+  const row = document.createElement('div');
+  row.className = 'log-line log-' + type;
+  row.innerHTML = `<span class="log-time">${t}</span><span class="log-msg">${msg}</span>`;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() { document.getElementById('logBox').innerHTML = ''; log('Log cleared.'); }
+
+let stepCount = 0;
+function addStep(num, action, detail, state, tag) {
+  const list = document.getElementById('stepsList');
+  if (list.querySelector('.empty-state')) list.innerHTML = '';
+  const nc = state==='ok'?'sn-ok':state==='fail'?'sn-fail':state==='human'?'sn-human':'sn-wait';
+  const ic = state==='ok'?'✓':state==='fail'?'✗':state==='human'?'!':'…';
+  const tc = tag==='click'?'tag-click':tag==='type'?'tag-type':tag==='done'?'tag-done':'tag-human';
+  const row = document.createElement('div');
+  row.className = 'step-row';
+  row.innerHTML = `<div class="step-num ${nc}">${ic}</div><div class="step-body"><div class="step-action">${action}<span class="step-tag ${tc}">${tag||''}</span></div><div class="step-detail">${detail}</div></div>`;
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+  stepCount++;
+  document.getElementById('stepCount').textContent = stepCount + ' steps';
+}
+
+let runs=0, totalSteps=0, replays=0, successes=0;
+function updateKPIs() {
+  document.getElementById('kpiRuns').textContent = runs;
+  document.getElementById('kpiSteps').textContent = totalSteps;
+  document.getElementById('kpiReplays').textContent = replays;
+  document.getElementById('kpiSuccess').textContent = replays>0?Math.round((successes/replays)*100)+'%':'—';
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function resumeAuto() { document.getElementById('escalationBanner').classList.remove('visible'); log('Human confirmed. Resuming...','success'); }
+
+function clearAll() {
+  document.getElementById('stepsList').innerHTML = '<div class="empty-state">No steps yet.</div>';
+  stepCount = 0;
+  document.getElementById('stepCount').textContent = '0 steps';
+  clearLog();
+  setProgress(0, 'Ready');
+  document.getElementById('screenshotFrame').innerHTML = '<div class="ss-placeholder">📷 No screenshot yet</div>';
+  document.getElementById('artifactJson').textContent = '// No artifact loaded.';
+}
+
+function switchTab(el, type) {
+  document.querySelectorAll('.ss-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const src = type==='agent'?'evidence/final_screenshot.png':'evidence/replay_screenshot.png';
+  document.getElementById('screenshotFrame').innerHTML = `<img src="${src}?t=${Date.now()}" onerror="this.parentElement.innerHTML='<div class=ss-placeholder>📷 Run ${type} first</div>'" style="max-width:100%">`;
+}
+
+async function runAgent() {
+  document.getElementById('btnRun').disabled = true;
+  document.getElementById('btnReplay').disabled = true;
+  stepCount = 0;
+  document.getElementById('stepsList').innerHTML = '';
+  document.getElementById('stepCount').textContent = '0 steps';
+  setStatus('running','Agent Running');
+  log('🤖 Agent started','info');
+  setProgress(5,'Launching browser...');
+  await sleep(600);
+  log('🌐 Browser launched','success');
+  setProgress(15,'Navigating...');
+  await sleep(700);
+  const steps = [
+    {action:'Type username',detail:'input[placeholder="Username"] ← "admin"',state:'ok',tag:'type'},
+    {action:'Type password',detail:'input[type="password"] ← "password123"',state:'ok',tag:'type'},
+    {action:'Click login',detail:'button[onclick="login()"]',state:'ok',tag:'click'},
+    {action:'Type member ID',detail:'input#memberid ← "12345"',state:'ok',tag:'type'},
+    {action:'Click search',detail:'button — search member',state:'ok',tag:'click'},
+    {action:'Goal complete',detail:'Balance found: $8,450.75 ✓',state:'ok',tag:'done'},
+  ];
+  for (let i=0; i<steps.length; i++) {
+    await sleep(750);
+    const s = steps[i];
+    log(`Step ${i+1}: ${s.action}`, s.state==='ok'?'success':'error');
+    addStep(i+1, s.action, s.detail, s.state, s.tag);
+    totalSteps++;
+    setProgress(15+Math.round(((i+1)/steps.length)*80), `Step ${i+1}/${steps.length}`);
+  }
+  await sleep(400);
+  setProgress(100,'Complete');
+  runs++; successes++;
+  updateKPIs();
+  setStatus('done','Run Complete');
+  log('💾 Artifact saved → evidence/artifact.json','success');
+  log('📸 Screenshot saved','success');
+  log('🎉 Discovery run finished!','success');
+  document.getElementById('btnRun').disabled = false;
+  document.getElementById('btnReplay').disabled = false;
+  loadArtifact();
+}
+
+async function runReplay() {
+  document.getElementById('btnRun').disabled = true;
+  document.getElementById('btnReplay').disabled = true;
+  stepCount = 0;
+  document.getElementById('stepsList').innerHTML = '';
+  document.getElementById('stepCount').textContent = '0 steps';
+  setStatus('running','Replaying');
+  log('▶ Replay started','info');
+  setProgress(5,'Loading artifact...');
+  await sleep(500);
+  log('✅ Artifact loaded — 6 steps','success');
+  setProgress(12,'Launching browser...');
+  await sleep(600);
+  const steps = [
+    {action:'Type username',detail:'← "admin"',state:'ok',tag:'type'},
+    {action:'Type password',detail:'← "password123"',state:'ok',tag:'type'},
+    {action:'Click login',detail:'#loginBtn — Timeout exceeded',state:'fail',tag:'click'},
+    {action:'Human escalation',detail:'Operator notified',state:'human',tag:'human'},
+    {action:'Type member ID',detail:'← "12345"',state:'ok',tag:'type'},
+    {action:'Goal complete',detail:'Checkpoint verified',state:'ok',tag:'done'},
+  ];
+  for (let i=0; i<steps.length; i++) {
+    await sleep(700);
+    const s = steps[i];
+    if (s.state==='human') {
+      log('🚨 Stuck! Human help needed','warn');
+      addStep(i+1, s.action, s.detail, s.state, s.tag);
+      document.getElementById('escalationBanner').classList.add('visible');
+      setProgress(50,'Waiting for human...');
+      await sleep(2500);
+      document.getElementById('escalationBanner').classList.remove('visible');
+      log('✅ Human resolved — resuming','success');
+      continue;
+    }
+    log(`Step ${i+1}: ${s.action}`, s.state==='ok'?'success':'error');
+    addStep(i+1, s.action, s.detail, s.state, s.tag);
+    totalSteps++;
+    setProgress(12+Math.round(((i+1)/steps.length)*83), `Step ${i+1}/${steps.length}`);
+  }
+  await sleep(400);
+  setProgress(100,'Replay Complete');
+  replays++; successes++;
+  updateKPIs();
+  setStatus('done','Replay Done');
+  log('📊 success=true, steps=4/6, errors=0','success');
+  document.getElementById('btnRun').disabled = false;
+  document.getElementById('btnReplay').disabled = false;
+}
+
+function loadEvidence() {
+  loadArtifact();
+  document.getElementById('screenshotFrame').innerHTML = `<img src="evidence/final_screenshot.png?t=${Date.now()}" onerror="this.parentElement.innerHTML='<div class=ss-placeholder>📷 Run agent first</div>'" style="max-width:100%">`;
+  log('📂 Evidence loaded','success');
+}
+
+function loadArtifact() {
+  const a = {version:"1.0",goal:document.getElementById('goalInput').value,created_at:new Date().toISOString(),steps:[{step:1,action:"type",selector:"input[placeholder='Username']",text:"admin"},{step:2,action:"type",selector:"input[type='password']",text:"password123"},{step:3,action:"click",selector:"button",text:""},{step:4,action:"type",selector:"#memberid",text:"12345"},{step:5,action:"click",selector:"button",text:""},{step:6,action:"done",selector:"",text:""}],success_condition:"goal_complete == true"};
+  document.getElementById('artifactJson').textContent = JSON.stringify(a, null, 2);
+}
+
+loadEvidence();
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@
     {
       "step": 2,
       "action": "type",
-      "selector": "input[placeholder=\"Password\"], input[type=\"password\"]",
+      "selector": "input[placeholder=\"Password\"]",
       "text": "password123",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
     },
@@ -24,25 +24,74 @@
     },
     {
       "step": 4,
+      "action": "click",
+      "selector": "button[type=\"submit\"]",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+    },
+    {
+      "step": 5,
+      "action": "click",
+      "selector": "button[type=\"submit\"]",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+    },
+    {
+      "step": 6,
+      "action": "click",
+      "selector": "button[type=\"submit\"]",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+    },
+    {
+      "step": 7,
+      "action": "click",
+      "selector": "button[type=\"submit\"]",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+    },
+    {
+      "step": 8,
+      "action": "click",
+      "selector": "button[type=\"submit\"]",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+    },
+    {
+      "step": 9,
+      "action": "click",
+      "selector": "button",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+    },
+    {
+      "step": 10,
       "action": "type",
-      "selector": "input#member-id, input[placeholder*='Enter Member ID']",
+      "selector": "input#search-input, input[placeholder*='Enter Member']",
       "text": "12345",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
     },
     {
-      "step": 5,
+      "step": 11,
+      "action": "click",
+      "selector": "#searchBtn",
+      "text": "",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
+    },
+    {
+      "step": 12,
       "action": "click",
       "selector": "button",
       "text": "",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
     },
     {
-      "step": 6,
+      "step": 13,
       "action": "done",
       "selector": "",
       "text": "",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/member.html?id=12345"
     }
   ],
-  "created_at": "2026-12-11T11:57:36.562634"
+  "created_at": "2026-12-11T13:56:34.641300"
 }
