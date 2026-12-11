@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Demo Bank - Member Details</title>
+  <style>
+    body { font-family: Arial; padding: 30px; background: #f0f0f0; }
+    .header { background: #003366; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .box { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .balance { font-size: 32px; color: #003366; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 10px; border-bottom: 1px solid #eee; }
+    td:first-child { font-weight: bold; color: #666; }
+    .back { padding: 10px 20px; background: #003366; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>🏦 Demo Bank — Member Details</h2>
+  </div>
+
+  <div class="box">
+    <h3>👤 Member Profile</h3>
+    <table>
+      <tr><td>Member ID</td><td id="mid">12345</td></tr>
+      <tr><td>Full Name</td><td>John Smith</td></tr>
+      <tr><td>Email</td><td>john.smith@email.com</td></tr>
+      <tr><td>Status</td><td style="color:green">✅ Active</td></tr>
+    </table>
+  </div>
+
+  <div class="box">
+    <h3>💰 Account Balances</h3>
+    <table>
+      <tr>
+        <td>Savings Account</td>
+        <td><span class="balance" id="savings-balance">$8,450.75</span></td>
+      </tr>
+      <tr>
+        <td>Checking Account</td>
+        <td><span class="balance">$2,130.00</span></td>
+      </tr>
+    </table>
+  </div>
+
+  <a href="dashboard.html" class="back">← Back to Search</a>
+</body>
+</html>

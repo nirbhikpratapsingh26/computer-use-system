@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Demo Bank - Login</title>
+  <style>
+    body { font-family: Arial; display: flex; justify-content: center; padding: 50px; background: #f0f0f0; }
+    .box { background: white; padding: 40px; border-radius: 8px; width: 300px; }
+    h2 { color: #003366; }
+    input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    button { width: 100%; padding: 10px; background: #003366; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #0055aa; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>🏦 Demo Bank</h2>
+    <p>Staff Login Portal</p>
+    <input type="text" id="username" placeholder="Username" />
+    <input type="password" id="password" placeholder="Password" />
+    <button onclick="login()">Login</button>
+    <p id="error" style="color:red;"></p>
+  </div>
+  <script>
+    function login() {
+      const u = document.getElementById('username').value;
+      const p = document.getElementById('password').value;
+      if (u === 'admin' && p === 'password123') {
+        window.location.href = 'dashboard.html';
+      } else {
+        document.getElementById('error').innerText = 'Invalid credentials!';
+      }
+    }
+  </script>
+</body>
+</html>

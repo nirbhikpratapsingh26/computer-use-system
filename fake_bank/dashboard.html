@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Demo Bank - Dashboard</title>
+  <style>
+    body { font-family: Arial; padding: 30px; background: #f0f0f0; }
+    .header { background: #003366; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .box { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    input { padding: 10px; width: 200px; border: 1px solid #ccc; border-radius: 4px; }
+    button { padding: 10px 20px; background: #003366; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #0055aa; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>🏦 Demo Bank — Staff Dashboard</h2>
+    <p>Welcome, Admin</p>
+  </div>
+
+  <div class="box">
+    <h3>🔍 Member Search</h3>
+    <input type="text" id="memberid" placeholder="Enter Member ID" />
+    <button onclick="search()">Search</button>
+    <p id="result" style="margin-top:10px;"></p>
+  </div>
+
+  <script>
+    function search() {
+      const id = document.getElementById('memberid').value;
+      if (id === '12345') {
+        window.location.href = 'member.html?id=12345';
+      } else {
+        document.getElementById('result').innerText = 'Member not found.';
+      }
+    }
+  </script>
+</body>
+</html>
