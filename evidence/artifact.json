@@ -1,97 +1,95 @@
 {
-  "goal": "Login with username admin and password password123, then search for member 12345 and find their savings balance",
+  "version": "1.1",
+  "goal": "Login with the credentials from input_params, then search for member {member_id} and read their savings balance.",
+  "start_url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html",
+  "input_params": {
+    "username": "str",
+    "password": "str",
+    "member_id": "str"
+  },
   "steps": [
     {
       "step": 1,
       "action": "type",
-      "selector": "input[placeholder=\"Username\"]",
+      "selector": "#username",
+      "locator_reasoning": "Standard ID selector for login username input field, falling under the highest priority rule (#id).",
       "text": "admin",
+      "reason": "Enter username to authenticate into the banking portal.",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
     },
     {
       "step": 2,
       "action": "type",
-      "selector": "input[placeholder=\"Password\"]",
+      "selector": "#password",
+      "locator_reasoning": "ID selector #password is the most robust identifier for the password input field",
       "text": "password123",
+      "reason": "Enter the password from input_params to continue the login process",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
     },
     {
       "step": 3,
       "action": "click",
-      "selector": "#loginBtn",
+      "selector": "button:has-text('Login')",
+      "locator_reasoning": "Standard login button containing the text 'Login'",
       "text": "",
+      "reason": "Submit the login form with entered credentials",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
     },
     {
       "step": 4,
-      "action": "click",
-      "selector": "button[type=\"submit\"]",
-      "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+      "action": "type",
+      "selector": "input[placeholder=\"Enter Member ID\"]",
+      "locator_reasoning": "Target input field by its descriptive placeholder text.",
+      "text": "12345",
+      "reason": "Enter the member ID into the search input to look up the member.",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
     },
     {
       "step": 5,
       "action": "click",
-      "selector": "button[type=\"submit\"]",
+      "selector": "button:has-text('Search')",
+      "locator_reasoning": "Targets the Search button next to the member search input",
       "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+      "reason": "Click Search to find member 12345 and display their account details",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
     },
     {
       "step": 6,
-      "action": "click",
-      "selector": "button[type=\"submit\"]",
+      "action": "extract",
+      "selector": "#savings-balance",
+      "locator_reasoning": "Standard semantic id for the savings account balance element",
       "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
-    },
-    {
-      "step": 7,
-      "action": "click",
-      "selector": "button[type=\"submit\"]",
-      "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
-    },
-    {
-      "step": 8,
-      "action": "click",
-      "selector": "button[type=\"submit\"]",
-      "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+      "reason": "Extract the savings balance of member 12345 as requested by the goal",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/member.html?id=12345"
     },
     {
       "step": 9,
-      "action": "click",
-      "selector": "button",
+      "action": "extract",
+      "selector": "#savings-balance",
+      "locator_reasoning": "Standard ID #savings-balance for the savings balance display element",
       "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/login.html"
+      "reason": "Extract the savings balance for member 12345 to complete the goal requirement",
+      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/member.html?id=12345"
     },
     {
       "step": 10,
-      "action": "type",
-      "selector": "input#search-input, input[placeholder*='Enter Member']",
-      "text": "12345",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
-    },
-    {
-      "step": 11,
-      "action": "click",
-      "selector": "#searchBtn",
+      "action": "extract",
+      "selector": "#savings-balance",
+      "locator_reasoning": "Standard semantic id for the savings balance display element",
       "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
-    },
-    {
-      "step": 12,
-      "action": "click",
-      "selector": "button",
-      "text": "",
-      "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/dashboard.html"
-    },
-    {
-      "step": 13,
-      "action": "done",
-      "selector": "",
-      "text": "",
+      "reason": "Extract the savings balance of $8,450.75 for member 12345 to complete the goal",
       "url": "file:///C:/Users/Administrator/Desktop/computer-use-system/fake_bank/member.html?id=12345"
     }
   ],
-  "created_at": "2026-12-11T13:56:34.641300"
+  "outputs": {
+    "savings_balance": "$8,450.75"
+  },
+  "success_condition": "outputs['savings_balance'] starts with '$'",
+  "checkpoint": {
+    "selector": "#savings-balance",
+    "expected_contains": "$"
+  },
+  "success": true,
+  "created_at": "2026-12-11T21:54:45.580830+00:00",
+  "model": "gemini-3.8-flash"
 }

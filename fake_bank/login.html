@@ -4,32 +4,205 @@
   <title>Demo Bank - Login</title>
   <style>
     body { font-family: Arial; display: flex; justify-content: center; padding: 50px; background: #f0f0f0; }
-    .box { background: white; padding: 40px; border-radius: 8px; width: 300px; }
-    h2 { color: #003366; }
-    input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
-    button { width: 100%; padding: 10px; background: #003366; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
-    button:hover { background: #0055aa; }
+    .box { background: white; padding: 40px; border-radius: 8px; width: 340px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h2 { color: #003366; margin-bottom: 5px; }
+    p { color: #666; margin-bottom: 20px; font-size: 14px; }
+    label { font-size: 13px; color: #444; font-weight: bold; display: block; margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; margin-bottom: 14px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+    .btn-primary { width: 100%; padding: 12px; background: #003366; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 15px; font-weight: bold; }
+    .btn-primary:hover { background: #0055aa; }
+    .error { color: red; font-size: 13px; margin-top: 8px; }
+    .success { color: green; font-size: 13px; margin-top: 8px; }
+    .link { text-align: center; margin-top: 16px; font-size: 13px; }
+    .link a { color: #003366; cursor: pointer; text-decoration: underline; }
+    .divider { border: none; border-top: 1px solid #eee; margin: 20px 0; }
+    .modal-bg { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:999; }
+    .modal { background:white; padding:30px; border-radius:8px; width:320px; }
+    .modal h3 { color:#003366; margin-bottom:16px; }
+    .modal input { width:100%; padding:9px; margin-bottom:12px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box; font-size:13px; }
+    .modal-btns { display:flex; gap:10px; margin-top:12px; }
+    .modal-btns button { flex:1; padding:10px; border:none; border-radius:4px; cursor:pointer; font-weight:bold; }
+    .btn-save { background:#003366; color:white; }
+    .btn-cancel { background:#eee; color:#333; }
   </style>
 </head>
 <body>
   <div class="box">
     <h2>🏦 Demo Bank</h2>
     <p>Staff Login Portal</p>
-    <input type="text" id="username" placeholder="Username" />
-    <input type="password" id="password" placeholder="Password" />
-   <button id="login-btn" onclick="login()">Login</button>
-    <p id="error" style="color:red;"></p>
+
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Enter your username" />
+
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Enter your password" />
+
+    <button class="btn-primary" onclick="login()">🔐 Login</button>
+    <p class="error" id="loginError"></p>
+
+    <hr class="divider">
+
+    <div class="link">
+      Don't have an account? <a onclick="showRegister()">Register here</a>
+    </div>
   </div>
+
+  <!-- Register Modal -->
+  <div class="modal-bg" id="registerModal">
+    <div class="modal">
+      <h3>📝 Create New Account</h3>
+
+      <label style="font-size:12px;color:#444;font-weight:bold;">Username</label>
+      <input type="text" id="newUser" placeholder="Choose a username" />
+
+      <label style="font-size:12px;color:#444;font-weight:bold;">Password</label>
+      <input type="password" id="newPass" placeholder="Choose a password (min 6 chars)" />
+
+      <label style="font-size:12px;color:#444;font-weight:bold;">Confirm Password</label>
+      <input type="password" id="confirmPass" placeholder="Repeat your password" />
+
+      <p class="error" id="regError"></p>
+      <p class="success" id="regSuccess"></p>
+
+      <div class="modal-btns">
+        <button class="btn-save" onclick="register()">✅ Create Account</button>
+        <button class="btn-cancel" onclick="hideRegister()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // ── Default accounts always available ──────────────────────────────
+    const DEFAULT_USERS = {
+      admin:   'password123',
+      staff1:  'staff123',
+      manager: 'manager456'
+    };
+
+    // ── Load all users (defaults + registered) ─────────────────────────
+    function getAllUsers() {
+      // Start with defaults
+      const users = { ...DEFAULT_USERS };
+      // Merge in any registered users from localStorage
+      try {
+        const stored = localStorage.getItem('registeredUsers');
+        if (stored) {
+          const registered = JSON.parse(stored);
+          Object.assign(users, registered);
+        }
+      } catch (e) {}
+      return users;
+    }
+
+    // ── Save only the registered (non-default) users ───────────────────
+    function saveRegistered(username, password) {
+      try {
+        const stored = localStorage.getItem('registeredUsers');
+        const registered = stored ? JSON.parse(stored) : {};
+        registered[username] = password;
+        localStorage.setItem('registeredUsers', JSON.stringify(registered));
+      } catch (e) {}
+    }
+
+    // ── Login ──────────────────────────────────────────────────────────
     function login() {
-      const u = document.getElementById('username').value;
-      const p = document.getElementById('password').value;
-      if (u === 'admin' && p === 'password123') {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const errEl    = document.getElementById('loginError');
+
+      errEl.innerText = '';
+
+      if (!username || !password) {
+        errEl.innerText = 'Please enter both username and password.';
+        return;
+      }
+
+      const users = getAllUsers();
+
+      if (users[username] && users[username] === password) {
+        localStorage.setItem('loggedInUser', username);
         window.location.href = 'dashboard.html';
       } else {
-        document.getElementById('error').innerText = 'Invalid credentials!';
+        errEl.innerText = '❌ Invalid username or password. Please try again.';
       }
     }
+
+    // ── Show / hide register modal ─────────────────────────────────────
+    function showRegister() {
+      document.getElementById('registerModal').style.display = 'flex';
+      document.getElementById('regError').innerText   = '';
+      document.getElementById('regSuccess').innerText = '';
+      document.getElementById('newUser').value        = '';
+      document.getElementById('newPass').value        = '';
+      document.getElementById('confirmPass').value    = '';
+    }
+
+    function hideRegister() {
+      document.getElementById('registerModal').style.display = 'none';
+    }
+
+    // ── Register ───────────────────────────────────────────────────────
+    function register() {
+      const username = document.getElementById('newUser').value.trim();
+      const password = document.getElementById('newPass').value;
+      const confirm  = document.getElementById('confirmPass').value;
+      const errEl    = document.getElementById('regError');
+      const sucEl    = document.getElementById('regSuccess');
+
+      errEl.innerText = '';
+      sucEl.innerText = '';
+
+      if (!username || !password || !confirm) {
+        errEl.innerText = 'All fields are required.';
+        return;
+      }
+      if (username.length < 3) {
+        errEl.innerText = 'Username must be at least 3 characters.';
+        return;
+      }
+      if (password.length < 6) {
+        errEl.innerText = 'Password must be at least 6 characters.';
+        return;
+      }
+      if (password !== confirm) {
+        errEl.innerText = 'Passwords do not match.';
+        return;
+      }
+
+      const users = getAllUsers();
+      if (users[username]) {
+        errEl.innerText = `Username "${username}" already exists. Choose another.`;
+        return;
+      }
+
+      // Save to localStorage
+      saveRegistered(username, password);
+
+      sucEl.innerText = `✅ Account "${username}" created successfully!`;
+
+      // Auto-fill login form and close modal after 1.5 seconds
+      setTimeout(() => {
+        hideRegister();
+        document.getElementById('username').value = username;
+        document.getElementById('password').value = password;
+        document.getElementById('loginError').innerText = '';
+        // Show success hint
+        document.getElementById('loginError').style.color = 'green';
+        document.getElementById('loginError').innerText = `✅ Account created! Click Login to continue.`;
+      }, 1500);
+    }
+
+    // ── Enter key support ──────────────────────────────────────────────
+    document.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        const modal = document.getElementById('registerModal');
+        if (modal.style.display === 'flex') {
+          register();
+        } else {
+          login();
+        }
+      }
+    });
   </script>
 </body>
 </html>
